@@ -4,23 +4,25 @@
 
 - `apps/web`: React + TypeScript interface built with Vite.
 - `apps/api`: Express + TypeScript HTTP API.
-- MongoDB is the intended persistence layer; Mongoose is installed for future rights-domain persistence. No rights or licensing collections are claimed in this milestone.
+- MongoDB/Mongoose persists accounts, organizations, memberships and sessions. Rights-domain collections are future milestones.
 
 ## API conventions
 
 - Version routes under `/api/v1`.
 - Return structured JSON errors with stable machine-readable codes.
 - Validate environment variables at process startup.
-- Apply Helmet, bounded JSON parsing and explicit CORS origin.
+- Apply Helmet, bounded JSON parsing and explicit credentialed CORS.
 - Keep health checks independent of MongoDB availability.
 
-## Rights data handling
+## Security and rights data handling
 
-- Use synthetic assets, contracts and royalty examples in development and tests.
-- Do not commit confidential agreements, personal data, copyrighted media without authorization, or secrets.
-- Future evidence/document features should store controlled metadata and secure references, not arbitrary filesystem paths.
-- License permissions should be explicit, versioned and auditable when implemented.
+- Passwords use scrypt with independent random salts.
+- Access JWTs are short-lived and signed with HMAC-SHA256; protected requests also check persisted session and active account state.
+- Refresh tokens are opaque random values, stored as SHA-256 digests and rotated atomically.
+- Refresh cookies are HttpOnly, SameSite=Strict and Secure in production.
+- Membership is resolved server-side for every organization-scoped request.
+- Use synthetic rights and licensing data. Do not commit confidential agreements, personal data or unlicensed media.
 
 ## Current limitations
 
-This foundation does not yet provide authentication, organization tenancy, rights holders, asset registry, ownership shares, license agreements, territory/channel rules, renewals, royalty calculations, usage ingestion, reconciliation or analytics.
+No MFA/SSO, email verification, password reset, rate limiting, account lockout, invitations, key rotation, independent security review, rights-holder registry, asset registry, license agreements, royalty rules, usage ingestion, reconciliation or analytics.
