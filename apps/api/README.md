@@ -2,10 +2,19 @@
 
 Express 5 + TypeScript API. Run `npm run dev:api` from the repository root after configuring `.env` and starting MongoDB.
 
-## Foundation route
+## Identity endpoints
 
-- `GET /api/v1/health` — database-independent service health response.
+- `POST /api/v1/auth/register` — create account, organization, owner membership and session.
+- `POST /api/v1/auth/login` — authenticate and issue a short-lived access token.
+- `POST /api/v1/auth/refresh` — atomically rotate the HttpOnly refresh cookie.
+- `POST /api/v1/auth/logout` and `/logout-all` — revoke sessions.
+- `GET /api/v1/auth/me` — current account and active organizations.
+- `POST /api/v1/auth/organizations` — create an organization.
+- `GET /api/v1/auth/organizations/:organizationId/members` — tenant-scoped member list.
+- `PATCH /api/v1/auth/organizations/:organizationId/members/:userId/role` — owner/admin role management.
 
-Routes are versioned under `/api/v1`. Errors use stable machine-readable codes. Environment configuration is validated at startup. Helmet, bounded JSON parsing and an explicit CORS origin are enabled.
+Access tokens use `Authorization: Bearer <token>`. Refresh tokens are HttpOnly, SameSite=Strict cookies and are never returned in JSON. Membership is resolved server-side; client organization IDs are selectors, not proof of access.
 
-Rights holder, asset, license, royalty and usage APIs are not part of Milestone 1.
+Roles: owner, admin, rights_manager, licensing_manager, finance, viewer. Only owners can grant admin; owner membership cannot be changed through member administration.
+
+Use a unique `JWT_SECRET` (32+ characters) in production. MFA, email verification, password reset, rate limiting, invitations, external SSO, refresh-family replay detection and independent security review are not included.

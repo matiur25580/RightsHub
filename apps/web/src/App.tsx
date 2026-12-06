@@ -1,15 +1,31 @@
-const pillars=[
- {number:"01",title:"Rights ownership",detail:"Connect content assets to rights holders, ownership shares and supporting evidence."},
- {number:"02",title:"License governance",detail:"Understand permitted uses, territories, channels, restrictions and renewal windows."},
- {number:"03",title:"Royalty transparency",detail:"Create a clearer foundation for usage reporting, royalty rules and reconciliation."}
-];
+import {useEffect,useState,type FormEvent} from "react";
+const API=import.meta.env.VITE_API_URL??"http://localhost:4000/api/v1";
+type Mode="register"|"login";type Profile={id:string;name:string;email:string};type Org={id:string;name:string;role:string};
 export function App(){
+ const [mode,setMode]=useState<Mode>("register");const [name,setName]=useState("");const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [organizationName,setOrganizationName]=useState("");
+ const [token,setToken]=useState("");const [profile,setProfile]=useState<Profile|null>(null);const [organizations,setOrganizations]=useState<Org[]>([]);const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
+ async function request(path:string,options:RequestInit={},accessToken=token){
+  const response=await fetch(`${API}${path}`,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(accessToken?{Authorization:`Bearer ${accessToken}`}:{}),...options.headers}});
+  const data=response.status===204?{}:await response.json();if(!response.ok)throw new Error(data.error?.message??"The request could not be completed.");return data;
+ }
+ async function hydrate(accessToken:string){const data=await request("/auth/me",{},accessToken);setProfile(data.user);setOrganizations(data.organizations);}
+ useEffect(()=>{let active=true;fetch(`${API}/auth/refresh`,{method:"POST",credentials:"include"}).then(r=>r.ok?r.json():null).then(async data=>{if(active&&data?.accessToken){setToken(data.accessToken);await hydrate(data.accessToken);}}).catch(()=>undefined);return()=>{active=false;};},[]);
+ async function submit(event:FormEvent){event.preventDefault();setBusy(true);setMessage("");try{const path=mode==="register"?"/auth/register":"/auth/login";const body=mode==="register"?{name,email,password,organizationName}:{email,password};const data=await request(path,{method:"POST",body:JSON.stringify(body)},"");setToken(data.accessToken);await hydrate(data.accessToken);setMessage("Your rights workspace is ready.");}catch(error){setMessage(error instanceof Error?error.message:"Unable to continue.");}finally{setBusy(false);}}
+ async function logout(){try{await request("/auth/logout",{method:"POST"},"");}finally{setToken("");setProfile(null);setOrganizations([]);}}
+ async function createOrganization(){const value=window.prompt("New rights organization name");if(!value?.trim())return;try{await request("/auth/organizations",{method:"POST",body:JSON.stringify({name:value})});await hydrate(token);}catch(error){setMessage(error instanceof Error?error.message:"Unable to create organization.");}}
  return <main className="shell">
-  <nav><div className="brand"><span className="brand-mark">R</span><span>RightsHub</span></div><span className="nav-label">ENTERPRISE FOUNDATION</span></nav>
-  <section className="hero"><p className="eyebrow">DIGITAL RIGHTS & LICENSING INTELLIGENCE</p><h1>Know what you own.<br/><em>Control how it travels.</em></h1><p className="intro">A rights and licensing workspace for content owners, publishers and media operations teams to connect ownership, permissions and commercial terms across every channel.</p><div className="hero-foot"><span className="status-dot"/> Platform foundation initialized <span className="separator">·</span> Rights workflows are planned, not yet enabled</div></section>
-  <section className="capability-panel"><div className="panel-heading"><div><p className="eyebrow">PLATFORM DIRECTION</p><h2>Commercial clarity across the content lifecycle</h2></div><span className="panel-count">03 PILLARS</span></div>
-   <div className="capabilities">{pillars.map(item=><article className="capability" key={item.number}><span className="number">{item.number}</span><div><h3>{item.title}</h3><p>{item.detail}</p><small>PLANNED</small></div><span className="arrow">↗</span></article>)}</div>
-  </section>
-  <footer><span>RIGHTSHUB / ENTERPRISE FOUNDATION</span><span>Protect rights. Enable responsible distribution.</span></footer>
+  <nav><div className="brand"><span className="brand-mark">R</span>RightsHub</div><span className="nav-label">{profile?"SECURE WORKSPACE":"IDENTITY & TENANCY"}</span></nav>
+  <section className="hero"><p className="eyebrow">DIGITAL RIGHTS & LICENSING INTELLIGENCE</p><h1>Know what you own.<br/><em>Control how it travels.</em></h1><p className="intro">Coordinate rights and licensing operations with organization access governed by your team.</p><div className="hero-foot"><span className="status-dot"/> Identity foundation <span className="separator">·</span> Rights workflows follow in milestone 3</div></section>
+  {profile?<section className="panel workspace"><div className="panel-heading"><div><p className="eyebrow">YOUR ACCOUNT</p><h2>Welcome back, {profile.name}</h2><p className="muted">{profile.email}</p></div><button className="secondary" onClick={logout}>Sign out</button></div><div className="panel-heading org-heading"><div><p className="eyebrow">ORGANIZATION ACCESS</p><h2>Your rights workspaces</h2></div><button onClick={createOrganization}>＋ New organization</button></div><div className="org-grid">{organizations.map(org=><article className="org-card" key={org.id}><span className="org-symbol">⌂</span><div><h3>{org.name}</h3><p>{org.role.replace("_"," ")}</p></div></article>)}</div><p className="note">Membership and roles are resolved by the API. An organization ID alone never grants access.</p></section>:<section className="panel auth-panel">
+   <div className="auth-copy"><p className="eyebrow">IDENTITY & ORGANIZATION TENANCY</p><h2>{mode==="register"?"Create your rights workspace":"Welcome back"}</h2><p className="muted">One account for your rights, licensing and finance teams, with membership enforced server-side.</p><div className="security-points"><span>✓ Salted password hashing</span><span>✓ Rotating HttpOnly sessions</span><span>✓ Organization-scoped roles</span></div></div>
+   <div className="auth-form-wrap"><div className="tabs"><button className={mode==="register"?"active":""} onClick={()=>setMode("register")}>Create account</button><button className={mode==="login"?"active":""} onClick={()=>setMode("login")}>Sign in</button></div><form onSubmit={submit}>
+    {mode==="register"&&<label>Full name<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/></label>}
+    <label>Work email<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com"/></label>
+    <label>Password<input required type="password" minLength={12} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 12 characters"/></label>
+    {mode==="register"&&<label>Organization name<input required minLength={2} maxLength={120} value={organizationName} onChange={e=>setOrganizationName(e.target.value)} placeholder="Publisher, studio or rights team"/></label>}
+    <button className="submit" disabled={busy}>{busy?"Please wait…":mode==="register"?"Create secure workspace":"Sign in securely"}</button>
+   </form>{message&&<p className="message" role="status">{message}</p>}<p className="fine-print">Use synthetic rights data only. MFA and account recovery are not yet available.</p></div>
+  </section>}
+  <footer><span>RIGHTSHUB / IDENTITY & ORGANIZATION TENANCY</span><span>Protect rights. Enable responsible distribution.</span></footer>
  </main>;
 }
