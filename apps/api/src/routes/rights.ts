@@ -7,14 +7,14 @@ rightsRouter.use(requireAuth,requireOrganizationRole());
 const manager=["owner","admin","rights_manager"] as const;
 const holderInput=z.object({name:z.string().trim().min(2).max(180),holderType:z.enum(["individual","company","publisher","creator","estate","other"]),email:z.string().email().max(254).optional(),website:z.string().url().max(500).optional(),externalReference:z.string().trim().max(120).optional()});
 const assetInput=z.object({assetCode:z.string().trim().min(2).max(64).regex(/^[a-zA-Z0-9_-]+$/),title:z.string().trim().min(2).max(200),description:z.string().trim().max(4000).optional(),contentType:z.enum(["video","audio","image","text","design","software","other"])});
-const ownershipInput=z.object({rightsHolderId:z.string().regex(/^[a-f\\d]{24}$/i),share:z.number().positive().max(100),rightType:z.enum(["copyright","master","publishing","performance","distribution","other"]),territory:z.string().trim().max(120).default("Worldwide"),effectiveFrom:z.coerce.date(),effectiveTo:z.coerce.date().nullable().optional()});
+const ownershipInput=z.object({rightsHolderId:z.string().regex(/^[a-f0-9]{24}$/i),share:z.number().positive().max(100),rightType:z.enum(["copyright","master","publishing","performance","distribution","other"]),territory:z.string().trim().max(120).default("Worldwide"),effectiveFrom:z.coerce.date(),effectiveTo:z.coerce.date().nullable().optional()});
 const evidenceInput=z.object({label:z.string().trim().min(2).max(180),evidenceType:z.enum(["contract_reference","registration","assignment","release","correspondence","other"]),storageReference:z.string().url().max(2048).refine(v=>v.startsWith("https://"),"Evidence references must use HTTPS."),notes:z.string().trim().max(2000).optional()});
 const org=(req:import("express").Request)=>req.membership!.organizationId;
 const fail=(res:import("express").Response,code:string,message:string,status=400)=>res.status(status).json({error:{code,message}});
 const missing=(res:import("express").Response)=>fail(res,"NOT_FOUND","The requested rights resource was not found.",404);
 rightsRouter.get("/:organizationId/rights-holders",async(req,res)=>{
  const page=Math.max(1,Number(req.query.page)||1),limit=Math.min(100,Math.max(1,Number(req.query.limit)||20)),q=String(req.query.q??"").trim();
- const filter:any={organizationId:org(req),status:"active"};if(q)filter.name={$regex:q.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\$&"),$options:"i"};
+ const filter:any={organizationId:org(req),status:"active"};if(q)filter.name={$regex:q.replace(/[^a-zA-Z0-9 _-]/g,""),$options:"i"};
  const [items,total]=await Promise.all([RightsHolder.find(filter).sort({name:1}).skip((page-1)*limit).limit(limit).lean(),RightsHolder.countDocuments(filter)]);
  res.json({items,total,page,limit});
 });
@@ -26,7 +26,7 @@ rightsRouter.post("/:organizationId/rights-holders",async(req,res)=>{
 rightsRouter.get("/:organizationId/assets",async(req,res)=>{
  const page=Math.max(1,Number(req.query.page)||1),limit=Math.min(100,Math.max(1,Number(req.query.limit)||20));
  const filter:any={organizationId:org(req)};if(req.query.status)filter.status=String(req.query.status);if(req.query.contentType)filter.contentType=String(req.query.contentType);
- if(req.query.q){const q=String(req.query.q).trim();filter.$or=[{title:{$regex:q,$options:"i"}},{assetCode:{$regex:q,$options:"i"}}];}
+ if(req.query.q){const q=String(req.query.q).trim().slice(0,100).replace(/[^a-zA-Z0-9 _-]/g,"");if(q)filter.$or=[{title:{$regex:q,$options:"i"}},{assetCode:{$regex:q,$options:"i"}}];}
  const [items,total]=await Promise.all([ContentAsset.find(filter).sort({updatedAt:-1}).skip((page-1)*limit).limit(limit).lean(),ContentAsset.countDocuments(filter)]);
  res.json({items,total,page,limit});
 });
