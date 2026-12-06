@@ -15,7 +15,7 @@ app.use(cookieParser());
 app.get("/api/v1/health",(_req,res)=>res.status(200).json({status:"ok",service:"rightshub-api",timestamp:new Date().toISOString()}));
 app.use("/api/v1/auth",authRouter);
 app.use("/api/v1/rights",rightsRouter);
-app.use("/api/v1",licenseRouter);
+app.use("/api/v1/licenses",licenseRouter);
 app.use((_req,res)=>res.status(404).json({error:{code:"NOT_FOUND",message:"The requested resource was not found."}}));
 const errorHandler:ErrorRequestHandler=(error,_req,res,_next)=>{
  const message=env.NODE_ENV==="production"?"An unexpected error occurred.":error instanceof Error?error.message:"Unknown error";
