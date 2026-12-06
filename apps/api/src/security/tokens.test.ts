@@ -6,7 +6,7 @@ describe("RightsHub identity security primitives",()=>{
   expect(a.salt).not.toBe(b.salt);expect(await verifyPassword("correct horse battery staple",a.salt,a.hash)).toBe(true);expect(await verifyPassword("incorrect password",a.salt,a.hash)).toBe(false);
  });
  it("signs access tokens and rejects tampering",()=>{
-  const token=createAccessToken("user-1","session-1");expect(verifyAccessToken(token)).toEqual({userId:"user-1",sessionId:"session-1"});expect(verifyAccessToken(`${token.slice(0,-1)}x`)).toBeNull();
+  const token=createAccessToken("user-1","session-1");expect(verifyAccessToken(token)).toEqual({userId:"user-1",sessionId:"session-1"});const parts=token.split(".");const signature=parts[2]??"";const tampered=(signature.startsWith("A")?"B":"A")+signature.slice(1);expect(verifyAccessToken(`${parts[0]}.${parts[1]}.${tampered}`)).toBeNull();
  });
  it("generates opaque refresh tokens and stores only digests",()=>{
   const token=newRefreshToken();expect(token.length).toBeGreaterThan(40);expect(digestToken(token)).not.toBe(token);expect(digestToken(token)).toBe(digestToken(token));

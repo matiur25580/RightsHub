@@ -28,3 +28,11 @@ describe("Rights registry access boundary",()=>{
   expect(response.body.error.code).toBe("UNAUTHENTICATED");
  });
 });
+
+describe("License governance access boundary",()=>{
+ it("requires authentication before listing license agreements",async()=>{
+  const response=await request(app).get("/api/v1/licenses/507f1f77bcf86cd799439011");
+  expect(response.status).toBe(401);
+  expect(response.body.error.code).toBe("UNAUTHENTICATED");
+ });
+});
