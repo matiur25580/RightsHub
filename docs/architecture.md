@@ -4,7 +4,7 @@
 
 - `apps/web`: React + TypeScript interface built with Vite.
 - `apps/api`: Express + TypeScript HTTP API.
-- MongoDB/Mongoose persists accounts, organizations, memberships, sessions, rights holders, content assets, ownership allocations and evidence metadata.
+- MongoDB/Mongoose persists accounts, organizations, memberships, sessions, rights holders, content assets, ownership allocations, evidence metadata, license agreements and append-only license approval events.
 
 ## API conventions
 
