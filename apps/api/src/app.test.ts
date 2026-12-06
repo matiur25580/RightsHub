@@ -15,3 +15,16 @@ describe("RightsHub API foundation",()=>{
   expect(response.body.error.code).toBe("NOT_FOUND");
  });
 });
+
+describe("Rights registry access boundary",()=>{
+ it("requires authentication before listing organization assets",async()=>{
+  const response=await request(app).get("/api/v1/rights/507f1f77bcf86cd799439011/assets");
+  expect(response.status).toBe(401);
+  expect(response.body.error.code).toBe("UNAUTHENTICATED");
+ });
+ it("requires authentication before listing rights holders",async()=>{
+  const response=await request(app).get("/api/v1/rights/507f1f77bcf86cd799439011/rights-holders");
+  expect(response.status).toBe(401);
+  expect(response.body.error.code).toBe("UNAUTHENTICATED");
+ });
+});
