@@ -36,7 +36,7 @@ rightsRouter.post("/:organizationId/assets",async(req,res)=>{
  try{const item=await ContentAsset.create({...p.data,organizationId:org(req),createdBy:req.auth!.userId,updatedBy:req.auth!.userId});res.status(201).json({item});}catch(e:any){if(e?.code===11000){fail(res,"ASSET_CODE_IN_USE","Asset code already exists in this organization.",409);return;}throw e;}
 });
 rightsRouter.get("/:organizationId/assets/:assetId",async(req,res)=>{
- const item=await ContentAsset.findOne({_id:req.params.assetId,organizationId:org(req)}).lean();if(!item){missing(res);return;}
+ const item:any=await ContentAsset.findOne({_id:req.params.assetId,organizationId:org(req)}).lean();if(!item){missing(res);return;}
  const [ownership,evidence]=await Promise.all([AssetOwnership.find({assetId:item._id,organizationId:org(req)}).populate("rightsHolderId","name holderType").lean(),AssetEvidence.find({assetId:item._id,organizationId:org(req)}).sort({createdAt:-1}).lean()]);
  res.json({item,ownership,evidence});
 });
