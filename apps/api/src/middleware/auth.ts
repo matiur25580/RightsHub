@@ -2,8 +2,9 @@ import type {Request,Response,NextFunction} from "express";
 import {Membership,Session,User} from "../models/index.js";
 import {verifyAccessToken} from "../security/tokens.js";
 declare global{namespace Express{interface Request{auth?:{userId:string;sessionId:string};membership?:{organizationId:string;userId:string;role:string};}}}
+export function extractBearerToken(header:string|undefined):string|undefined{return header?.replace(/^Bearer\s+/i,"");}
 export async function requireAuth(req:Request,res:Response,next:NextFunction):Promise<void>{
- const token=req.header("authorization")?.replace(/^Bearer\s+/i,"");const claims=token?verifyAccessToken(token):null;
+ const token=extractBearerToken(req.header("authorization"));const claims=token?verifyAccessToken(token):null;
  if(!claims){res.status(401).json({error:{code:"UNAUTHENTICATED",message:"Sign in to continue."}});return;}
  const [session,user]=await Promise.all([Session.findOne({_id:claims.sessionId,userId:claims.userId,revokedAt:null,expiresAt:{$gt:new Date()}}),User.findOne({_id:claims.userId,status:"active"})]);
  if(!session||!user){res.status(401).json({error:{code:"SESSION_INVALID",message:"Your session is no longer active."}});return;}
