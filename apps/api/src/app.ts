@@ -6,6 +6,7 @@ import {env} from "./config/env.js";
 import {authRouter} from "./routes/auth.js";
 import {rightsRouter} from "./routes/rights.js";
 import {licenseRouter} from "./routes/licenses.js";
+import {royaltyRouter} from "./routes/royalties.js";
 export const app=express();
 app.disable("x-powered-by");
 app.use(helmet());
@@ -16,6 +17,7 @@ app.get("/api/v1/health",(_req,res)=>res.status(200).json({status:"ok",service:"
 app.use("/api/v1/auth",authRouter);
 app.use("/api/v1/rights",rightsRouter);
 app.use("/api/v1/licenses",licenseRouter);
+app.use("/api/v1/royalties",royaltyRouter);
 app.use((_req,res)=>res.status(404).json({error:{code:"NOT_FOUND",message:"The requested resource was not found."}}));
 const errorHandler:ErrorRequestHandler=(error,_req,res,_next)=>{
  const message=env.NODE_ENV==="production"?"An unexpected error occurred.":error instanceof Error?error.message:"Unknown error";
