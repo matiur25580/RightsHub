@@ -43,7 +43,7 @@ export function findClearanceConflicts(agreements:ClearanceAgreement[]){
     if(!left.exclusive&&!right.exclusive)continue;
     const overlapStart=new Date(Math.max(leftStart.getTime(),rightStart.getTime()));
     const overlapEnd=new Date(Math.min(leftEnd.getTime(),rightEnd.getTime()));
-    if(overlapStart>overlapEnd)continue;
+    if(overlapStart>=overlapEnd)continue;
     const territories=intersects(left.territories,right.territories,["worldwide","*"],"Worldwide");
     const permittedUses=intersects(left.permittedUses,right.permittedUses,["all","*"],"All permitted uses");
     if(!territories.length||!permittedUses.length)continue;
