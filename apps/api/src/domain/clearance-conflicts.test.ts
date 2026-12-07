@@ -13,6 +13,7 @@ describe("rights clearance conflict detection",()=>{
  it("ignores non-exclusive pairs and non-overlapping terms",()=>{
   expect(findClearanceConflicts([{...base,exclusive:false},other({exclusive:false})])).toHaveLength(0);
   expect(findClearanceConflicts([base,other({startsAt:"2027-01-01T00:00:00.000Z"})])).toHaveLength(0);
+  expect(findClearanceConflicts([base,other({startsAt:"2026-12-31T23:59:59.000Z",endsAt:"2027-02-01T00:00:00.000Z"})])).toHaveLength(0);
  });
  it("treats Worldwide and all-use scopes as wildcards without inferring region hierarchies",()=>{
   const [conflict]=findClearanceConflicts([base,other({territories:["Worldwide"],permittedUses:["all"]})]);
