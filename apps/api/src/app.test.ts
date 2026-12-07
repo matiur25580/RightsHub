@@ -2,12 +2,12 @@ import {describe,expect,it} from "vitest";
 import request from "supertest";
 import {app} from "./app.js";
 import {extractBearerToken} from "./middleware/auth.js";
+
 describe("RightsHub API foundation",()=>{
  it("returns a database-independent health response",async()=>{
   const response=await request(app).get("/api/v1/health");
   expect(response.status).toBe(200);
-  expect(response.body.status).toBe("ok");
-  expect(response.body.service).toBe("rightshub-api");
+  expect(response.body).toMatchObject({status:"ok",service:"rightshub-api"});
   expect(response.body.timestamp).toBeTypeOf("string");
  });
  it("returns structured not-found errors",async()=>{
@@ -15,37 +15,63 @@ describe("RightsHub API foundation",()=>{
   expect(response.status).toBe(404);
   expect(response.body.error.code).toBe("NOT_FOUND");
  });
-});
-
-describe("Rights registry access boundary",()=>{
- it("requires authentication before listing organization assets",async()=>{
-  const response=await request(app).get("/api/v1/rights/507f1f77bcf86cd799439011/assets");
-  expect(response.status).toBe(401);
-  expect(response.body.error.code).toBe("UNAUTHENTICATED");
- });
- it("requires authentication before listing rights holders",async()=>{
-  const response=await request(app).get("/api/v1/rights/507f1f77bcf86cd799439011/rights-holders");
-  expect(response.status).toBe(401);
-  expect(response.body.error.code).toBe("UNAUTHENTICATED");
+ it("does not expose the Express fingerprint header",async()=>{
+  const response=await request(app).get("/api/v1/health");
+  expect(response.headers["x-powered-by"]).toBeUndefined();
  });
 });
 
-describe("Royalty intelligence access boundary",()=>{
- it("requires authentication before listing royalty rules",async()=>{
-  const response=await request(app).get("/api/v1/royalties/507f1f77bcf86cd799439011/rules");
-  expect(response.status).toBe(401);
-  expect(response.body.error.code).toBe("UNAUTHENTICATED");
- });
- it("requires authentication before ingesting usage events",async()=>{
-  const response=await request(app).post("/api/v1/royalties/507f1f77bcf86cd799439011/usage").send({});
-  expect(response.status).toBe(401);
-  expect(response.body.error.code).toBe("UNAUTHENTICATED");
- });
-});
+describe("Protected RightsHub HTTP route contract",()=>{
+ const org="507f1f77bcf86cd799439011";
+ const user="507f1f77bcf86cd799439012";
+ const asset="507f1f77bcf86cd799439013";
+ const license="507f1f77bcf86cd799439014";
+ const rights=`/api/v1/rights/${org}`;
+ const licenses=`/api/v1/licenses/${org}`;
+ const royalties=`/api/v1/royalties/${org}`;
 
-describe("License governance access boundary",()=>{
- it("requires authentication before listing license agreements",async()=>{
-  const response=await request(app).get("/api/v1/licenses/507f1f77bcf86cd799439011");
+ it("rejects unauthenticated requests across all protected route families and methods",async()=>{
+  const responses=await Promise.all([
+   request(app).get("/api/v1/auth/me"),
+   request(app).post("/api/v1/auth/logout-all"),
+   request(app).post("/api/v1/auth/organizations").send({name:"Example organization"}),
+   request(app).get(`/api/v1/auth/organizations/${org}/members`),
+   request(app).patch(`/api/v1/auth/organizations/${org}/members/${user}/role`).send({role:"viewer"}),
+
+   request(app).get(`${rights}/rights-holders`),
+   request(app).post(`${rights}/rights-holders`).send({}),
+   request(app).get(`${rights}/assets`),
+   request(app).post(`${rights}/assets`).send({}),
+   request(app).get(`${rights}/assets/${asset}`),
+   request(app).patch(`${rights}/assets/${asset}`).send({title:"Changed"}),
+   request(app).post(`${rights}/assets/${asset}/ownership`).send({}),
+   request(app).post(`${rights}/assets/${asset}/evidence`).send({}),
+
+   request(app).get(licenses),
+   request(app).post(licenses).send({}),
+   request(app).get(`${licenses}/${license}`),
+   request(app).patch(`${licenses}/${license}`).send({title:"Changed"}),
+   request(app).post(`${licenses}/${license}/submit`),
+   request(app).patch(`${licenses}/${license}/decision`).send({decision:"approved"}),
+   request(app).post(`${licenses}/${license}/activate`),
+   request(app).post(`${licenses}/${license}/terminate`).send({comment:"No longer required"}),
+
+   request(app).get(`${royalties}/rules`),
+   request(app).post(`${royalties}/rules`).send({}),
+   request(app).post(`${royalties}/usage`).send({}),
+   request(app).get(`${royalties}/usage`),
+   request(app).get(`${royalties}/reports`)
+  ]);
+
+  expect(responses).toHaveLength(26);
+  for(const response of responses){
+   expect(response.status).toBe(401);
+   expect(response.body.error.code).toBe("UNAUTHENTICATED");
+  }
+ });
+
+ it("rejects malformed bearer credentials before querying tenant resources",async()=>{
+  const response=await request(app).get(`${rights}/assets`).set("Authorization","Bearer not-a-valid-jwt");
   expect(response.status).toBe(401);
   expect(response.body.error.code).toBe("UNAUTHENTICATED");
  });
