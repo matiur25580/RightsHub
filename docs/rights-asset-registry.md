@@ -17,7 +17,7 @@
 ## Ownership allocations
 
 - An ownership record links one asset to one active rights holder in the same organization.
-- Share percentages must be positive and no more than 100. Active allocations for a given right type cannot exceed 100% at validation time.
+- Share percentages must be positive and no more than 100. Active allocations for a given right type cannot exceed 100%; the check and insert run in one MongoDB transaction. An atomic revision increment on the parent asset serializes concurrent allocation writers.
 - Each record includes right type, territory and effective start/end dates.
 - Ownership entries are unique per organization, asset, holder and right type. Correcting an existing entry requires an administrative data correction workflow; no destructive edit endpoint is exposed in this milestone.
 
@@ -36,7 +36,7 @@
 
 ## Limits and follow-up
 
-- Share-total validation is an application-level read/check/write and is not a serializable transaction under concurrent writers. Add a transactional or atomic allocation ledger before relying on it for legal close or royalty settlement.
+- Ownership allocation requires MongoDB transactions and therefore a replica set or sharded cluster. On standalone MongoDB, the endpoint fails closed with `503 OWNERSHIP_TRANSACTIONS_REQUIRED`; it never falls back to the race-prone read/check/write path.
 - Evidence references are metadata pointers, not proof of authenticity or legal validity.
 - The registry is not legal advice and does not adjudicate conflicting claims. Require qualified review for contracts, chain of title and territorial rights.
 - Use synthetic records and licensed test material only.

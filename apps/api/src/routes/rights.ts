@@ -1,7 +1,10 @@
 import {Router} from "express";
+import mongoose from "mongoose";
 import {z} from "zod";
 import {AssetEvidence,AssetOwnership,ContentAsset,RightsHolder} from "../models/index.js";
 import {requireAuth,requireOrganizationRole} from "../middleware/auth.js";
+import {exceedsOwnershipCapacity,isTransactionUnavailable} from "../domain/ownership-concurrency.js";
+class OwnershipOperationError extends Error{constructor(public status:number,public code:string,message:string){super(message);}}
 export const rightsRouter=Router();
 rightsRouter.use(requireAuth,requireOrganizationRole());
 const manager=["owner","admin","rights_manager"] as const;
@@ -49,12 +52,26 @@ rightsRouter.patch("/:organizationId/assets/:assetId",async(req,res)=>{
 rightsRouter.post("/:organizationId/assets/:assetId/ownership",async(req,res)=>{
  if(!manager.includes(req.membership!.role as any)){fail(res,"FORBIDDEN","Rights manager access is required.",403);return;}
  const p=ownershipInput.safeParse(req.body);if(!p.success){fail(res,"VALIDATION_ERROR","Provide valid ownership details.");return;}
- const asset=await ContentAsset.findOne({_id:req.params.assetId,organizationId:org(req)});if(!asset){missing(res);return;}
- const holder=await RightsHolder.findOne({_id:p.data.rightsHolderId,organizationId:org(req),status:"active"});if(!holder){fail(res,"HOLDER_NOT_FOUND","Active rights holder not found in this organization.",404);return;}
  if(p.data.effectiveTo&&p.data.effectiveTo<=p.data.effectiveFrom){fail(res,"INVALID_TERM","Ownership end must be later than its start.");return;}
- const existing=await AssetOwnership.find({assetId:asset._id,organizationId:org(req),rightType:p.data.rightType,effectiveTo:null}).lean();
- if(existing.reduce((sum:any,x:any)=>sum+x.share,0)+p.data.share>100.0001){fail(res,"OWNERSHIP_OVERALLOCATED","Active ownership shares for this right type cannot exceed 100%.",409);return;}
- try{const item=await AssetOwnership.create({...p.data,organizationId:org(req),assetId:asset._id,createdBy:req.auth!.userId});res.status(201).json({item});}catch(e:any){if(e?.code===11000){fail(res,"OWNERSHIP_ALREADY_EXISTS","This holder already has an ownership entry for this right type.",409);return;}throw e;}
+ const session=await mongoose.startSession();let item:any;
+ try{
+  await session.withTransaction(async()=>{
+   const asset=await ContentAsset.findOneAndUpdate({_id:req.params.assetId,organizationId:org(req)},{$inc:{ownershipRevision:1}},{new:true,session});
+   if(!asset)throw new OwnershipOperationError(404,"NOT_FOUND","The requested rights resource was not found.");
+   const holder=await RightsHolder.findOne({_id:p.data.rightsHolderId,organizationId:org(req),status:"active"}).session(session);
+   if(!holder)throw new OwnershipOperationError(404,"HOLDER_NOT_FOUND","Active rights holder not found in this organization.");
+   const existing=await AssetOwnership.find({assetId:asset._id,organizationId:org(req),rightType:p.data.rightType,effectiveTo:null}).session(session).lean();
+   if(exceedsOwnershipCapacity(existing.map((entry:any)=>entry.share),p.data.share))throw new OwnershipOperationError(409,"OWNERSHIP_OVERALLOCATED","Active ownership shares for this right type cannot exceed 100%.");
+   const created=await AssetOwnership.create([{...p.data,organizationId:org(req),assetId:asset._id,createdBy:req.auth!.userId}],{session});
+   item=created[0];
+  });
+ }catch(error:any){
+  if(error instanceof OwnershipOperationError){fail(res,error.code,error.message,error.status);return;}
+  if(error?.code===11000){fail(res,"OWNERSHIP_ALREADY_EXISTS","This holder already has an ownership entry for this right type.",409);return;}
+  if(isTransactionUnavailable(error)){fail(res,"OWNERSHIP_TRANSACTIONS_REQUIRED","Ownership allocation requires MongoDB transactions. Configure MongoDB as a replica set or sharded cluster, then retry.",503);return;}
+  throw error;
+ }finally{await session.endSession();}
+ res.status(201).json({item});
 });
 rightsRouter.post("/:organizationId/assets/:assetId/evidence",async(req,res)=>{
  if(!manager.includes(req.membership!.role as any)){fail(res,"FORBIDDEN","Rights manager access is required.",403);return;}
