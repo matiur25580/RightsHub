@@ -31,6 +31,7 @@ const fail=(res:any,code:string,message:string,status=400)=>res.status(status).j
 const canConfigure=(role:string)=>["owner","admin","licensing_manager"].includes(role);
 const canIngest=(role:string)=>["owner","admin","licensing_manager","finance"].includes(role);
 const same=(a:string,b:string)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+const utcDay=(date:Date)=>new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()));
 
 royaltyRouter.get("/:organizationId/rules",async(req,res)=>{
  const rules=await RoyaltyRule.find({organizationId:org(req)}).populate("licenseId","agreementCode title status assetId rightsHolderId").sort({createdAt:-1}).lean();
@@ -59,13 +60,14 @@ royaltyRouter.post("/:organizationId/usage",async(req,res)=>{
  const input=parsed.data;
  const license=await LicenseAgreement.findOne({_id:input.licenseId,organizationId:org(req),status:"active"});
  if(!license){fail(res,"LICENSE_NOT_ACTIVE","An active license agreement in this organization is required.",409);return;}
- if(input.eventDate>new Date()){fail(res,"FUTURE_USAGE_DATE","Usage event date cannot be in the future.");return;}
- if(input.eventDate<license.startsAt||input.eventDate>license.endsAt){fail(res,"OUTSIDE_LICENSE_TERM","Usage date falls outside the license term.",409);return;}
+ const eventDay=utcDay(input.eventDate),today=utcDay(new Date()),licenseStartDay=utcDay(license.startsAt),licenseEndDay=utcDay(license.endsAt);
+ if(eventDay>today){fail(res,"FUTURE_USAGE_DATE","Usage event date cannot be in the future.");return;}
+ if(eventDay<licenseStartDay||eventDay>licenseEndDay){fail(res,"OUTSIDE_LICENSE_TERM","Usage date falls outside the license term.",409);return;}
  if(!license.permittedUses.some((v:string)=>same(v,input.usageType))){fail(res,"USE_NOT_PERMITTED","Usage type is not permitted by this agreement.",409);return;}
  if(!license.territories.some((v:string)=>same(v,"Worldwide")||same(v,input.territory))){fail(res,"TERRITORY_NOT_PERMITTED","Usage territory is not permitted by this agreement.",409);return;}
  const [rule,ownership]=await Promise.all([
   RoyaltyRule.findOne({organizationId:org(req),licenseId:license._id}),
-  AssetOwnership.findOne({organizationId:org(req),assetId:license.assetId,rightsHolderId:license.rightsHolderId,rightType:license.rightType,effectiveFrom:{$lte:input.eventDate},$or:[{effectiveTo:null},{effectiveTo:{$gte:input.eventDate}}]})
+  AssetOwnership.findOne({organizationId:org(req),assetId:license.assetId,rightsHolderId:license.rightsHolderId,rightType:license.rightType,effectiveFrom:{$lt:new Date(eventDay.getTime()+86400000)},$or:[{effectiveTo:null},{effectiveTo:{$gte:eventDay}}]})
  ]);
  if(!rule){fail(res,"ROYALTY_RULE_REQUIRED","Configure a royalty rule before ingesting usage.",409);return;}
  if(rule.currency!==input.currency){fail(res,"CURRENCY_MISMATCH","Usage currency must match the agreement royalty rule; FX conversion is not performed.",409);return;}
