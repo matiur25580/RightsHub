@@ -29,7 +29,7 @@ describe("Rights registry access boundary",()=>{
  });
 });
 
-describe("License governance access boundary",()=>{
+describe("Royalty intelligence access boundary",()=>{\n it("requires authentication before listing royalty rules",async()=>{\n  const response=await request(app).get("/api/v1/royalties/507f1f77bcf86cd799439011/rules");\n  expect(response.status).toBe(401);\n  expect(response.body.error.code).toBe("UNAUTHENTICATED");\n });\n it("requires authentication before ingesting usage events",async()=>{\n  const response=await request(app).post("/api/v1/royalties/507f1f77bcf86cd799439011/usage").send({});\n  expect(response.status).toBe(401);\n  expect(response.body.error.code).toBe("UNAUTHENTICATED");\n });\n});\n\ndescribe("License governance access boundary",()=>{
  it("requires authentication before listing license agreements",async()=>{
   const response=await request(app).get("/api/v1/licenses/507f1f77bcf86cd799439011");
   expect(response.status).toBe(401);
