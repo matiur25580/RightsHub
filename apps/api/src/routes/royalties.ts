@@ -1,7 +1,7 @@
 import {Router,type Request} from "express";
 import mongoose from "mongoose";
 import {z} from "zod";
-import {AssetOwnership,LicenseAgreement,RoyaltyRule,UsageEvent} from "../models/index.js";
+import {AssetOwnership,LicenseAgreement,RightsHolder,RoyaltyRule,UsageEvent} from "../models/index.js";
 import {requireAuth,requireOrganizationRole} from "../middleware/auth.js";
 import {calculateRoyalty} from "../domain/royalty.js";
 
@@ -99,11 +99,19 @@ royaltyRouter.get("/:organizationId/reports",async(req,res)=>{
  if(Number.isNaN(from.getTime())||Number.isNaN(to.getTime())||to<from){fail(res,"INVALID_DATE_RANGE","Provide a valid report date range.");return;}
  const tenant=new mongoose.Types.ObjectId(org(req));
  const match={organizationId:tenant,eventDate:{$gte:from,$lte:to}};
- const [summary,byHolder,byLicense,count]=await Promise.all([
+ const [summary,holderGroups,licenseGroups,count]=await Promise.all([
   UsageEvent.aggregate([{$match:match},{$group:{_id:"$currency",events:{$sum:1},units:{$sum:"$units"},grossRevenue:{$sum:"$grossRevenue"},netRevenue:{$sum:"$netRevenue"},royaltyAmount:{$sum:"$royaltyAmount"}}},{$sort:{_id:1}}]),
-  UsageEvent.aggregate([{$match:match},{$group:{_id:{holder:"$rightsHolderId",currency:"$currency"},events:{$sum:1},royaltyAmount:{$sum:"$royaltyAmount"}}},{$lookup:{from:"rightsholders",localField:"_id.holder",foreignField:"_id",as:"holder"}},{$unwind:{path:"$holder",preserveNullAndEmptyArrays:true}},{$project:{_id:0,rightsHolderId:"$_id.holder",name:"$holder.name",currency:"$_id.currency",events:1,royaltyAmount:1}},{$sort:{name:1,currency:1}}]),
-  UsageEvent.aggregate([{$match:match},{$group:{_id:{license:"$licenseId",currency:"$currency"},events:{$sum:1},royaltyAmount:{$sum:"$royaltyAmount"}}},{$lookup:{from:"licenseagreements",localField:"_id.license",foreignField:"_id",as:"license"}},{$unwind:{path:"$license",preserveNullAndEmptyArrays:true}},{$project:{_id:0,licenseId:"$_id.license",agreementCode:"$license.agreementCode",title:"$license.title",currency:"$_id.currency",events:1,royaltyAmount:1}},{$sort:{agreementCode:1,currency:1}}]),
+  UsageEvent.aggregate([{$match:match},{$group:{_id:{holder:"$rightsHolderId",currency:"$currency"},events:{$sum:1},royaltyAmount:{$sum:"$royaltyAmount"}}}]),
+  UsageEvent.aggregate([{$match:match},{$group:{_id:{license:"$licenseId",currency:"$currency"},events:{$sum:1},royaltyAmount:{$sum:"$royaltyAmount"}}}]),
   UsageEvent.countDocuments(match)
  ]);
+ const [holders,licenses]=await Promise.all([
+  RightsHolder.find({_id:{$in:holderGroups.map((x:any)=>x._id.holder)},organizationId:tenant}).select("name").lean(),
+  LicenseAgreement.find({_id:{$in:licenseGroups.map((x:any)=>x._id.license)},organizationId:tenant}).select("agreementCode title").lean()
+ ]);
+ const holderNames=new Map(holders.map((x:any)=>[String(x._id),x.name]));
+ const licenseInfo=new Map(licenses.map((x:any)=>[String(x._id),x]));
+ const byHolder=holderGroups.map((x:any)=>({rightsHolderId:x._id.holder,name:holderNames.get(String(x._id.holder))??"Rights holder",currency:x._id.currency,events:x.events,royaltyAmount:x.royaltyAmount})).sort((a:any,b:any)=>String(a.name).localeCompare(String(b.name))||a.currency.localeCompare(b.currency));
+ const byLicense=licenseGroups.map((x:any)=>({licenseId:x._id.license,...(licenseInfo.get(String(x._id.license))??{}),currency:x._id.currency,events:x.events,royaltyAmount:x.royaltyAmount})).sort((a:any,b:any)=>String(a.agreementCode).localeCompare(String(b.agreementCode))||a.currency.localeCompare(b.currency));
  res.json({generatedAt:new Date().toISOString(),period:{from:from.toISOString(),to:to.toISOString()},eventCount:count,byCurrency:summary,byRightsHolder:byHolder,byLicense:byLicense,methodology:"Deterministic agreement rule × reported usage basis × effective ownership share. No FX conversion, tax, deductions, reserves or settlement execution."});
 });
