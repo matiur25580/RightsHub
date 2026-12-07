@@ -2,6 +2,7 @@ import {Router} from "express";
 import {z} from "zod";
 import {AssetOwnership,ContentAsset,LicenseAgreement,LicenseApproval,RightsHolder} from "../models/index.js";
 import {requireAuth,requireOrganizationRole} from "../middleware/auth.js";
+import {findClearanceConflicts} from "../domain/clearance-conflicts.js";
 export const licenseRouter=Router();
 licenseRouter.use(requireAuth,requireOrganizationRole());
 const managers=["owner","admin","rights_manager","licensing_manager"] as const;
@@ -21,6 +22,20 @@ licenseRouter.post("/:organizationId",async(req,res)=>{
  if(!asset){fail(res,"ASSET_NOT_FOUND","Active content asset not found in this organization.",404);return;}if(!holder){fail(res,"HOLDER_NOT_FOUND","Active rights holder not found in this organization.",404);return;}if(!ownership){fail(res,"OWNERSHIP_REQUIRED","An active ownership allocation for this holder, asset and right type is required.",409);return;}
  try{const item=await LicenseAgreement.create({...p.data,organizationId:org(req),status:"draft",createdBy:req.auth!.userId,updatedBy:req.auth!.userId});res.status(201).json({item});}catch(e:any){if(e?.code===11000){fail(res,"AGREEMENT_CODE_IN_USE","Agreement code already exists in this organization.",409);return;}throw e;}
 });
+
+const conflictWindow=z.object({from:z.coerce.date().optional(),to:z.coerce.date().optional()}).strict();
+licenseRouter.get("/:organizationId/clearance-conflicts",async(req,res)=>{
+ const parsed=conflictWindow.safeParse(req.query);
+ if(!parsed.success){fail(res,"VALIDATION_ERROR","Provide valid clearance analysis dates.");return;}
+ const from=parsed.data.from??new Date(),to=parsed.data.to??new Date(from.getTime()+180*86400000);
+ if(from>=to||to.getTime()-from.getTime()>365*86400000){fail(res,"INVALID_ANALYSIS_WINDOW","Choose a date range up to 365 days.");return;}
+ const records:any[]=await LicenseAgreement.find({organizationId:org(req),status:{$in:["pending_approval","approved","active"]},startsAt:{$lte:to},endsAt:{$gte:from}}).select("_id agreementCode title assetId rightsHolderId rightType permittedUses territories exclusive startsAt endsAt status").sort({startsAt:1,agreementCode:1}).limit(1001).lean();
+ const truncated=records.length>1000,analyzed=records.slice(0,1000);
+ const conflicts=findClearanceConflicts(analyzed.map(item=>({...item,_id:String(item._id),assetId:String(item.assetId),rightsHolderId:String(item.rightsHolderId)})),500);
+ const conflictResultsTruncated=conflicts.length>=500,resultsTruncated=truncated||conflictResultsTruncated;
+ res.json({period:{from:from.toISOString(),to:to.toISOString()},analyzedAgreements:analyzed.length,conflictCount:conflicts.length,conflictsReturned:conflicts.length,conflicts,truncated:resultsTruncated,completeness:resultsTruncated?"partial":"complete"});
+});
+
 licenseRouter.get("/:organizationId/:licenseId",async(req,res)=>{
  const item=await LicenseAgreement.findOne({_id:req.params.licenseId,organizationId:org(req)}).populate("assetId","title assetCode").populate("rightsHolderId","name holderType").lean();if(!item){missing(res);return;}
  const approvals=await LicenseApproval.find({licenseId:req.params.licenseId,organizationId:org(req)}).populate("actorId","name email").sort({createdAt:1}).lean();res.json({item,approvals});

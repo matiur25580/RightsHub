@@ -44,6 +44,7 @@ Media and content teams coordinate works, creators, rights holders, territories,
 - License agreement register
 - Clearance request workflow
 - Rights expiry calendar
+- Exclusive-right clearance conflict scan — on-demand overlap analysis for same-asset/right grants, exact territory/use intersections and review prioritization
 - Usage and restriction review
 - Royalty statement workspace
 - Dispute and exception queue
@@ -66,19 +67,83 @@ Run the repository's documented typecheck, test, lint/format and build commands 
 Potential future investments include SSO/MFA, lifecycle-based provisioning, event-driven integrations with retry/idempotency contracts, richer observability and service objectives, accessibility verification, retention controls, recovery exercises and threat-model review. These are candidates, not claims of delivered functionality.
 
 ## Illustrative dashboard gallery
-The 12 dashboard concepts below are arranged in a **single vertical column**. All records, counts and chart values are fictional sample data. These are illustrative mockups, not captured product screenshots, live metrics or proof that every pictured workflow is implemented.
 
-![RightsHub — 12 illustrative dashboard concepts](docs/assets/dashboard-gallery.svg)
+The following 12 images are **illustrative dashboard mockups** arranged in a single vertical column. They are not captured screenshots of a running application, do not show live rights-holder or contract data, and do not imply features beyond the documented implementation.
 
-1. **Rights management command center** — A concept view showing the workflow context, operational signals and review priorities for rights management command center.
-2. **Work and asset registry** — A concept view showing the workflow context, operational signals and review priorities for work and asset registry.
-3. **Creator and rights-holder directory** — A concept view showing the workflow context, operational signals and review priorities for creator and rights-holder directory.
-4. **Territory and usage catalog** — A concept view showing the workflow context, operational signals and review priorities for territory and usage catalog.
-5. **License agreement register** — A concept view showing the workflow context, operational signals and review priorities for license agreement register.
-6. **Clearance request workflow** — A concept view showing the workflow context, operational signals and review priorities for clearance request workflow.
-7. **Rights expiry calendar** — A concept view showing the workflow context, operational signals and review priorities for rights expiry calendar.
-8. **Usage and restriction review** — A concept view showing the workflow context, operational signals and review priorities for usage and restriction review.
-9. **Royalty statement workspace** — A concept view showing the workflow context, operational signals and review priorities for royalty statement workspace.
-10. **Dispute and exception queue** — A concept view showing the workflow context, operational signals and review priorities for dispute and exception queue.
-11. **Rights evidence library** — A concept view showing the workflow context, operational signals and review priorities for rights evidence library.
-12. **Licensing audit and reporting** — A concept view showing the workflow context, operational signals and review priorities for licensing audit and reporting.
+### 1. Rights management command center
+
+![Illustrative RightsHub rights management command center](docs/dashboard-illustrations/01-rights-command-center.svg)
+
+An executive view of rights coverage, clearance risk, renewal exposure and the most important operational review queues.
+
+### 2. Work and asset registry
+
+![Illustrative RightsHub work and asset registry](docs/dashboard-illustrations/02-asset-registry.svg)
+
+A catalog view connecting content assets, lifecycle status, ownership coverage and evidence metadata.
+
+### 3. Creator and rights-holder directory
+
+![Illustrative RightsHub creator and rights-holder directory](docs/dashboard-illustrations/03-rights-holder-directory.svg)
+
+A tenant-scoped directory for creators, publishers, companies, estates and other rights holders.
+
+### 4. Territory and usage catalog
+
+![Illustrative RightsHub territory and usage catalog](docs/dashboard-illustrations/04-territory-usage.svg)
+
+A controlled catalog view for territories, permitted uses, exclusivity and restrictions attached to grants.
+
+### 5. License agreement register
+
+![Illustrative RightsHub license agreement register](docs/dashboard-illustrations/05-license-register.svg)
+
+An agreement register showing term windows, status, permitted uses, territories and independent approval state.
+
+### 6. Clearance request workflow
+
+![Illustrative RightsHub clearance request workflow](docs/dashboard-illustrations/06-clearance-workflow.svg)
+
+A clearance workflow concept showing pending review, overlap warnings and the context needed for a legal decision.
+
+### 7. Rights expiry calendar
+
+![Illustrative RightsHub rights expiry calendar](docs/dashboard-illustrations/07-expiry-calendar.svg)
+
+A renewal and expiry view organizing upcoming term ends and renewal-notice windows for licensing teams.
+
+### 8. Usage and restriction review
+
+![Illustrative RightsHub usage and restriction review](docs/dashboard-illustrations/08-usage-restrictions.svg)
+
+A usage review concept showing permitted-use checks, territorial scope and restriction exceptions.
+
+### 9. Royalty statement workspace
+
+![Illustrative RightsHub royalty statement workspace](docs/dashboard-illustrations/09-royalty-statements.svg)
+
+A royalty workspace summarizing usage events and deterministic royalty allocation by currency and rights holder.
+
+### 10. Dispute and exception queue
+
+![Illustrative RightsHub dispute and exception queue](docs/dashboard-illustrations/10-dispute-queue.svg)
+
+An exception queue concept for high-priority rights overlaps, usage questions and review decisions.
+
+### 11. Rights evidence library
+
+![Illustrative RightsHub rights evidence library](docs/dashboard-illustrations/11-evidence-library.svg)
+
+An evidence reference library for contract metadata, registrations, assignments and secure external references.
+
+### 12. Licensing audit and reporting
+
+![Illustrative RightsHub licensing audit and reporting](docs/dashboard-illustrations/12-licensing-audit.svg)
+
+An audit and governance view showing agreement lifecycle events, responsible actors and rights-management history.
+
+## Clearance conflict intelligence
+
+RightsHub now includes an on-demand scan for potential conflicts among pending, approved and active license agreements. It flags overlapping exclusive grants only when the agreements share the same content asset and right type, overlap in time, and intersect in both territory and permitted use. `Worldwide` and `all` are wildcard scopes; other labels are compared exactly after normalization.
+
+The scan reports overlap dates, affected agreements and severity for legal review. It is not a legal opinion, does not infer regional equivalence, and does not automatically block approvals or activation. See [license agreement governance](docs/license-agreement-governance.md) and [API reference](docs/API.md).
