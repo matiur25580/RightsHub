@@ -36,6 +36,6 @@
 
 A potential conflict is reported only when agreements share the same asset and right type, at least one grant is exclusive, their effective date windows overlap, and both territory and permitted-use scopes intersect. `Worldwide` / `*` territories and `all` / `*` uses are treated as wildcards. Other territory/use labels are compared by exact normalized text; regional hierarchies, synonyms and legal equivalence are not inferred.
 
-Both-exclusive overlaps are marked critical; one-exclusive overlaps are marked high. The API returns the overlap dates, intersecting territories and uses, and both agreement references. The scan analyzes at most 1,000 matching agreements and explicitly marks the response partial if more records match; narrow the window to obtain a complete scan.
+Both-exclusive overlaps are marked critical; one-exclusive overlaps are marked high. The API returns the overlap dates, intersecting territories and uses, and both agreement references. The scan analyzes at most 1,000 matching agreements and returns at most 500 conflict pairs. It explicitly marks the response partial if either cap is reached; narrow the window to obtain a more complete scan.
 
 This is a deterministic screening aid, not a legal clearance opinion. It does not automatically block draft creation, approval or activation, and it does not resolve chain-of-title questions. Qualified legal review remains necessary.
