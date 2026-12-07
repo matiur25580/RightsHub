@@ -10,7 +10,16 @@ Digital content rights and licensing platform for managing intellectual property
 4. **License and agreement governance** — delivered: permitted uses, territories, term windows, lifecycle approvals and append-only approval events.
 5. **Royalty and usage intelligence** — delivered: agreement-linked deterministic royalty rules, idempotent usage ingestion, effective ownership-share allocation and multi-currency reconciliation reporting.
 
-See [identity and tenancy design](docs/identity-and-tenancy.md), [rights and asset registry](docs/rights-asset-registry.md), [license governance](docs/license-agreement-governance.md) and [royalty and usage intelligence](docs/royalty-and-usage-intelligence.md).
+## API, security and architecture documentation
+
+- [API reference](docs/API.md) — implemented routes, methods, payloads, role access, lifecycle transitions, errors and pagination.
+- [Security baseline](docs/SECURITY.md) — implemented safeguards, security boundaries and production limitations.
+- [Security test matrix](docs/security-test-matrix.md) — P0/P1/P2 threats and remaining integration-test requirements.
+- [Architecture](docs/architecture.md)
+- [Identity and tenancy](docs/identity-and-tenancy.md)
+- [Rights and asset registry](docs/rights-asset-registry.md)
+- [License agreement governance](docs/license-agreement-governance.md)
+- [Royalty and usage intelligence](docs/royalty-and-usage-intelligence.md)
 
 ## Local development
 
@@ -19,7 +28,6 @@ Requirements: Node.js 22+ and MongoDB. Copy `.env.example` to `.env`, set a uniq
 The API listens on port 4000 and Vite on port 5173 by default. Run `npm run typecheck`, `npm test` and `npm run build` for validation.
 
 Use synthetic rights and licensing data only. Do not commit confidential contracts, personal data or unlicensed media.
-
 
 ---
 
