@@ -22,7 +22,7 @@ function intersects(left:string[],right:string[],wildcards:string[],wildcardLabe
  const rightSet=new Set(b);
  return [...new Set(left.filter(value=>rightSet.has(value.trim().toLowerCase())).map(value=>value.trim()))];
 }
-export function findClearanceConflicts(agreements:ClearanceAgreement[]){
+export function findClearanceConflicts(agreements:ClearanceAgreement[],maxResults=500){
  const eligible=agreements.filter(item=>["pending_approval","approved","active"].includes(item.status));
  const groups=new Map<string,ClearanceAgreement[]>();
  for(const item of eligible){
@@ -59,6 +59,7 @@ export function findClearanceConflicts(agreements:ClearanceAgreement[]){
      permittedUses,
      reason:"Exclusive grants overlap for the same asset, right type, territory and permitted use."
     });
+    if(conflicts.length>=maxResults)return conflicts.sort((a,b)=>a.overlapStartsAt.localeCompare(b.overlapStartsAt)||a.agreementA.code.localeCompare(b.agreementA.code));
    }
   }
  }
