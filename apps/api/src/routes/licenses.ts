@@ -31,8 +31,8 @@ licenseRouter.get("/:organizationId/clearance-conflicts",async(req,res)=>{
  if(from>=to||to.getTime()-from.getTime()>365*86400000){fail(res,"INVALID_ANALYSIS_WINDOW","Choose a date range up to 365 days.");return;}
  const records:any[]=await LicenseAgreement.find({organizationId:org(req),status:{$in:["pending_approval","approved","active"]},startsAt:{$lte:to},endsAt:{$gte:from}}).select("_id agreementCode title assetId rightsHolderId rightType permittedUses territories exclusive startsAt endsAt status").sort({startsAt:1,agreementCode:1}).limit(1001).lean();
  const truncated=records.length>1000,analyzed=records.slice(0,1000);
- const conflicts=findClearanceConflicts(analyzed.map(item=>({...item,_id:String(item._id),assetId:String(item.assetId),rightsHolderId:String(item.rightsHolderId)})));
- res.json({period:{from:from.toISOString(),to:to.toISOString()},analyzedAgreements:analyzed.length,conflictCount:conflicts.length,conflicts,truncated,completeness:truncated?"partial":"complete"});
+ const conflicts=findClearanceConflicts(analyzed.map(item=>({...item,_id:String(item._id),assetId:String(item.assetId),rightsHolderId:String(item.rightsHolderId)})),500);\n const conflictResultsTruncated=conflicts.length>=500,resultsTruncated=truncated||conflictResultsTruncated;
+ res.json({period:{from:from.toISOString(),to:to.toISOString()},analyzedAgreements:analyzed.length,conflictCount:conflicts.length,conflictsReturned:conflicts.length,conflicts,truncated:resultsTruncated,completeness:resultsTruncated?"partial":"complete"});
 });
 
 licenseRouter.get("/:organizationId/:licenseId",async(req,res)=>{
