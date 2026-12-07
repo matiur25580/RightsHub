@@ -65,7 +65,7 @@ All routes below are prefixed by `/licenses`.
 |---|---|---|---|
 | GET | `/:organizationId?page=&limit=&status=&q=` | Member | Paginated agreements with asset and rights-holder summaries |
 | POST | `/:organizationId` | Rights/licensing manager | Create draft with agreement terms |
-| GET | `/:organizationId/:licenseId` | Member | Agreement detail and ordered approval events |
+| GET | `/:organizationId/clearance-conflicts?from=&to=` | Member | On-demand scan for overlapping exclusive grants in a maximum 365-day window; returns exact-label territory/use intersections and completeness metadata |\n| GET | `/:organizationId/:licenseId` | Member | Agreement detail and ordered approval events |
 | PATCH | `/:organizationId/:licenseId` | Rights/licensing manager | Edit draft/rejected agreement terms only |
 | POST | `/:organizationId/:licenseId/submit` | Rights/licensing manager | Submit draft/rejected agreement for review |
 | PATCH | `/:organizationId/:licenseId/decision` | Owner/admin/licensing manager | `{ decision: "approved"|"rejected", comment? }`; creator cannot review own agreement |
