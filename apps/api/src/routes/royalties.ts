@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import {z} from "zod";
 import {AssetOwnership,LicenseAgreement,RoyaltyRule,UsageEvent} from "../models/index.js";
 import {requireAuth,requireOrganizationRole} from "../middleware/auth.js";
+import {calculateRoyalty} from "../domain/royalty.js";
 
 export const royaltyRouter=Router();
 royaltyRouter.use("/:organizationId",requireAuth,requireOrganizationRole());
@@ -29,7 +30,6 @@ const actor=(req:Request)=>req.auth!.userId;
 const fail=(res:any,code:string,message:string,status=400)=>res.status(status).json({error:{code,message}});
 const canConfigure=(role:string)=>["owner","admin","licensing_manager"].includes(role);
 const canIngest=(role:string)=>["owner","admin","licensing_manager","finance"].includes(role);
-const roundMoney=(value:number)=>Math.round((value+Number.EPSILON)*100)/100;
 const same=(a:string,b:string)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 
 royaltyRouter.get("/:organizationId/rules",async(req,res)=>{
@@ -59,6 +59,7 @@ royaltyRouter.post("/:organizationId/usage",async(req,res)=>{
  const input=parsed.data;
  const license=await LicenseAgreement.findOne({_id:input.licenseId,organizationId:org(req),status:"active"});
  if(!license){fail(res,"LICENSE_NOT_ACTIVE","An active license agreement in this organization is required.",409);return;}
+ if(input.eventDate>new Date()){fail(res,"FUTURE_USAGE_DATE","Usage event date cannot be in the future.");return;}
  if(input.eventDate<license.startsAt||input.eventDate>license.endsAt){fail(res,"OUTSIDE_LICENSE_TERM","Usage date falls outside the license term.",409);return;}
  if(!license.permittedUses.some((v:string)=>same(v,input.usageType))){fail(res,"USE_NOT_PERMITTED","Usage type is not permitted by this agreement.",409);return;}
  if(!license.territories.some((v:string)=>same(v,"Worldwide")||same(v,input.territory))){fail(res,"TERRITORY_NOT_PERMITTED","Usage territory is not permitted by this agreement.",409);return;}
@@ -69,9 +70,8 @@ royaltyRouter.post("/:organizationId/usage",async(req,res)=>{
  if(!rule){fail(res,"ROYALTY_RULE_REQUIRED","Configure a royalty rule before ingesting usage.",409);return;}
  if(rule.currency!==input.currency){fail(res,"CURRENCY_MISMATCH","Usage currency must match the agreement royalty rule; FX conversion is not performed.",409);return;}
  if(!ownership){fail(res,"OWNERSHIP_ALLOCATION_MISSING","No effective ownership allocation exists for this rights holder and usage date.",409);return;}
- if(ownership.territory!=="Worldwide"&&!same(ownership.territory,input.territory)){fail(res,"OWNERSHIP_TERRITORY_MISMATCH","Ownership allocation does not cover this usage territory.",409);return;}
- const basis=rule.calculation==="gross_percentage"?input.grossRevenue:rule.calculation==="net_percentage"?input.netRevenue:input.units;
- const royaltyAmount=roundMoney(basis*(rule.calculation==="per_unit"?rule.rate:rule.rate/100)*(ownership.share/100));
+ if(!same(ownership.territory,"Worldwide")&&!same(ownership.territory,input.territory)){fail(res,"OWNERSHIP_TERRITORY_MISMATCH","Ownership allocation does not cover this usage territory.",409);return;}
+ const {basis,royaltyAmount}=calculateRoyalty({calculation:rule.calculation,rate:rule.rate,grossRevenue:input.grossRevenue,netRevenue:input.netRevenue,units:input.units,ownershipShare:ownership.share});
  try{
   const event=await UsageEvent.create({organizationId:org(req),licenseId:license._id,assetId:license.assetId,rightsHolderId:license.rightsHolderId,externalEventId:input.externalEventId,eventDate:input.eventDate,usageType:input.usageType,territory:input.territory,units:input.units,grossRevenue:input.grossRevenue,netRevenue:input.netRevenue,currency:input.currency,calculation:rule.calculation,rate:rule.rate,ownershipShare:ownership.share,royaltyAmount,ingestedBy:actor(req)});
   res.status(201).json({event,calculation:{basis,rate:rule.rate,calculation:rule.calculation,ownershipShare:ownership.share,royaltyAmount,currency:input.currency}});
