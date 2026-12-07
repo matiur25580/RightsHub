@@ -1,16 +1,16 @@
 # RightsHub
 
-Digital content rights and licensing platform for managing intellectual property across channels and partners.
+Digital content rights and licensing platform for managing intellectual property across channels and partners. It tracks ownership, license terms, permitted usage, territories, royalty rules, renewals and usage reports to help teams reduce rights conflicts and improve licensing transparency.
 
 ## Milestone roadmap
 
-1. **Enterprise foundation** — typed MERN workspaces, validated configuration, secure API defaults, health checks, tests and CI.
-2. **Identity and organization tenancy** — account registration/login, salted password hashing, short-lived access JWTs, rotating HttpOnly refresh sessions, organization provisioning, membership and role checks.
-3. **Rights and asset registry** — planned: rights holders, content assets, ownership shares and evidence metadata.
-4. **License and agreement governance** — planned: permitted uses, territories, term windows, restrictions and approvals.
-5. **Royalty and usage intelligence** — planned: explainable royalty rules, usage ingestion and reconciliation reports.
+1. **Enterprise foundation** — delivered: typed MERN workspaces, validated configuration, secure API defaults, health checks, tests and CI.
+2. **Identity and organization tenancy** — delivered: salted password hashing, short-lived access JWTs, rotating HttpOnly refresh sessions, organization provisioning, membership and role checks.
+3. **Rights and asset registry** — delivered: tenant-scoped rights holders, content assets, ownership shares and evidence metadata references.
+4. **License and agreement governance** — delivered: permitted uses, territories, term windows, lifecycle approvals and append-only approval events.
+5. **Royalty and usage intelligence** — delivered: agreement-linked deterministic royalty rules, idempotent usage ingestion, effective ownership-share allocation and multi-currency reconciliation reporting.
 
-See [identity and tenancy design](docs/identity-and-tenancy.md). Capabilities are represented as implemented only after delivery and validation.
+See [identity and tenancy design](docs/identity-and-tenancy.md), [rights and asset registry](docs/rights-asset-registry.md), [license governance](docs/license-agreement-governance.md) and [royalty and usage intelligence](docs/royalty-and-usage-intelligence.md).
 
 ## Local development
 

@@ -29,6 +29,19 @@ describe("Rights registry access boundary",()=>{
  });
 });
 
+describe("Royalty intelligence access boundary",()=>{
+ it("requires authentication before listing royalty rules",async()=>{
+  const response=await request(app).get("/api/v1/royalties/507f1f77bcf86cd799439011/rules");
+  expect(response.status).toBe(401);
+  expect(response.body.error.code).toBe("UNAUTHENTICATED");
+ });
+ it("requires authentication before ingesting usage events",async()=>{
+  const response=await request(app).post("/api/v1/royalties/507f1f77bcf86cd799439011/usage").send({});
+  expect(response.status).toBe(401);
+  expect(response.body.error.code).toBe("UNAUTHENTICATED");
+ });
+});
+
 describe("License governance access boundary",()=>{
  it("requires authentication before listing license agreements",async()=>{
   const response=await request(app).get("/api/v1/licenses/507f1f77bcf86cd799439011");

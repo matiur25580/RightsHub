@@ -30,3 +30,38 @@ licenseApprovalSchema.index({organizationId:1,licenseId:1,createdAt:-1});
 export const LicenseAgreement=(mongoose.models.LicenseAgreement as mongoose.Model<any>|undefined)??mongoose.model<any>("LicenseAgreement",licenseSchema);
 export const LicenseApproval=(mongoose.models.LicenseApproval as mongoose.Model<any>|undefined)??mongoose.model<any>("LicenseApproval",licenseApprovalSchema);
 export const Session=(mongoose.models.Session as mongoose.Model<any>|undefined)??mongoose.model<any>("Session",sessionSchema);
+
+const royaltyRuleSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ licenseId:{type:Schema.Types.ObjectId,ref:"LicenseAgreement",required:true,index:true},
+ calculation:{type:String,enum:["gross_percentage","net_percentage","per_unit"],required:true},
+ rate:{type:Number,required:true,min:0,max:1000000},
+ currency:{type:String,required:true,uppercase:true,match:/^[A-Z]{3}$/},
+ createdBy:{type:Schema.Types.ObjectId,ref:"User",required:true}
+},{timestamps:true});
+royaltyRuleSchema.index({organizationId:1,licenseId:1},{unique:true});
+const usageEventSchema=new Schema({
+ organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},
+ licenseId:{type:Schema.Types.ObjectId,ref:"LicenseAgreement",required:true,index:true},
+ assetId:{type:Schema.Types.ObjectId,ref:"ContentAsset",required:true,index:true},
+ rightsHolderId:{type:Schema.Types.ObjectId,ref:"RightsHolder",required:true,index:true},
+ externalEventId:{type:String,required:true,trim:true,maxlength:120},
+ eventDate:{type:Date,required:true,index:true},
+ usageType:{type:String,required:true,trim:true,lowercase:true,maxlength:100},
+ territory:{type:String,required:true,trim:true,maxlength:120},
+ units:{type:Number,required:true,min:0.000001,max:1000000000},
+ grossRevenue:{type:Number,required:true,min:0,max:1000000000000},
+ netRevenue:{type:Number,required:true,min:0,max:1000000000000},
+ currency:{type:String,required:true,uppercase:true,match:/^[A-Z]{3}$/},
+ calculation:{type:String,enum:["gross_percentage","net_percentage","per_unit"],required:true},
+ rate:{type:Number,required:true,min:0,max:1000000},
+ ownershipShare:{type:Number,required:true,min:0.01,max:100},
+ royaltyAmount:{type:Number,required:true,min:0},
+ status:{type:String,enum:["accepted"],default:"accepted",index:true},
+ ingestedBy:{type:Schema.Types.ObjectId,ref:"User",required:true}
+},{timestamps:{createdAt:true,updatedAt:false}});
+usageEventSchema.index({organizationId:1,externalEventId:1},{unique:true});
+usageEventSchema.index({organizationId:1,licenseId:1,eventDate:-1});
+usageEventSchema.index({organizationId:1,rightsHolderId:1,currency:1,eventDate:-1});
+export const RoyaltyRule=(mongoose.models.RoyaltyRule as mongoose.Model<any>|undefined)??mongoose.model<any>("RoyaltyRule",royaltyRuleSchema);
+export const UsageEvent=(mongoose.models.UsageEvent as mongoose.Model<any>|undefined)??mongoose.model<any>("UsageEvent",usageEventSchema);
