@@ -4,7 +4,8 @@ import {AssetOwnership,ContentAsset,LicenseAgreement,LicenseApproval,RightsHolde
 import {requireAuth,requireOrganizationRole} from "../middleware/auth.js";
 import {findClearanceConflicts} from "../domain/clearance-conflicts.js";
 export const licenseRouter=Router();
-licenseRouter.use(requireAuth,requireOrganizationRole());
+licenseRouter.use(requireAuth);
+licenseRouter.use("/:organizationId",requireOrganizationRole());
 const managers=["owner","admin","rights_manager","licensing_manager"] as const;
 const agreementInput=z.object({agreementCode:z.string().trim().min(2).max(64).regex(/^[a-zA-Z0-9_-]+$/),title:z.string().trim().min(2).max(200),assetId:z.string().regex(/^[a-f0-9]{24}$/i),rightsHolderId:z.string().regex(/^[a-f0-9]{24}$/i),rightType:z.enum(["copyright","master","publishing","performance","distribution","other"]),permittedUses:z.array(z.string().trim().min(2).max(100)).min(1).max(30),territories:z.array(z.string().trim().min(2).max(100)).min(1).max(100),restrictions:z.array(z.string().trim().min(2).max(300)).max(50).default([]),exclusive:z.boolean().default(false),startsAt:z.coerce.date(),endsAt:z.coerce.date(),renewalNoticeDays:z.number().int().min(0).max(730).default(90)}).refine(v=>v.endsAt>v.startsAt,"Agreement end must be later than its start.");
 const org=(req:import("express").Request)=>req.membership!.organizationId;
