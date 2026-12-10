@@ -3,7 +3,7 @@
 | Priority | Risk / control | Existing implementation | Required additional assurance |
 |---|---|---|---|
 | P0 | Unauthenticated access | Current app tests cover representative rights, license and royalty endpoints | HTTP tests across every protected auth, rights, license and royalty route/method |
-| P0 | Cross-tenant object access | Membership is resolved server-side; resource queries include tenant ID | Two-tenant integration tests for every ID-based read/write, populated reference and aggregate |
+| P0 | Cross-tenant object access / organization route authorization | Membership is resolved server-side; rights and license routers now run organization middleware on the `/:organizationId` path so Express has populated route params; resource queries include tenant ID | Two-tenant integration tests for every ID-based read/write, populated reference and aggregate |
 | P0 | Role escalation | Role gates on registry, agreement and royalty handlers; owner/admin membership constraints | Full role × endpoint matrix including finance, viewer and self-review |
 | P0 | Forged JWT / malformed claims | Token verification unit tests; session and user are checked on protected requests | Malformed header/segments/claims, invalid signature, expiry, future iat, wrong token type and session revocation HTTP tests |
 | P0 | License self-approval | Creator ID compared to authenticated user before decision | Database-backed self-approval and concurrent-review integration tests |
