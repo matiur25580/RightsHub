@@ -6,7 +6,8 @@ import {requireAuth,requireOrganizationRole} from "../middleware/auth.js";
 import {exceedsOwnershipCapacity,isTransactionUnavailable} from "../domain/ownership-concurrency.js";
 class OwnershipOperationError extends Error{constructor(public status:number,public code:string,message:string){super(message);}}
 export const rightsRouter=Router();
-rightsRouter.use(requireAuth,requireOrganizationRole());
+rightsRouter.use(requireAuth);
+rightsRouter.use("/:organizationId",requireOrganizationRole());
 const manager=["owner","admin","rights_manager"] as const;
 const holderInput=z.object({name:z.string().trim().min(2).max(180),holderType:z.enum(["individual","company","publisher","creator","estate","other"]),email:z.string().email().max(254).optional(),website:z.string().url().max(500).optional(),externalReference:z.string().trim().max(120).optional()});
 const assetInput=z.object({assetCode:z.string().trim().min(2).max(64).regex(/^[a-zA-Z0-9_-]+$/),title:z.string().trim().min(2).max(200),description:z.string().trim().max(4000).optional(),contentType:z.enum(["video","audio","image","text","design","software","other"])});
